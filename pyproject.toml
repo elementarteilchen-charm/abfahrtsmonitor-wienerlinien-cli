@@ -1,0 +1,24 @@
+[project]
+name = "abfahrtsmonitor"
+version = "0.1.0"
+description = "Nächste Abfahrten der Wiener Linien rund um den aktuellen Standort"
+readme = "README.md"
+authors = [
+    { name = "Alex", email = "alex@elementarteilchen.at" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "rich>=15.0.0",
+]
+
+[project.scripts]
+abfahrt = "abfahrtsmonitor.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
