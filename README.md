@@ -11,6 +11,14 @@ Zeigt die nächste und übernächste Abfahrt der Wiener Linien an allen Halteste
   shortcuts run AktuellerStandort | cat
   ```
 
+### Kurzbefehl anlegen
+
+In der App „Kurzbefehle“ einen Kurzbefehl mit dem Namen `AktuellerStandort` anlegen, der so aufgebaut ist:
+
+![Aufbau des Kurzbefehls AktuellerStandort: Ort abrufen, Straße, PLZ, Breiten- und Längengrad auslesen und als Text ausgeben](docs/Kurzbefehl%20Aktueller%20Standort.jpg)
+
+Die Ausgabe hat zwei Zeilen: `Straße, PLZ` und `Breitengrad;Längengrad`. Beim ersten Ausführen fragt macOS nach der Berechtigung für den Standort.
+
 ## Verwendung
 
 ```bash
@@ -50,3 +58,9 @@ uv run pytest
 ```
 
 Die Tests laufen ohne Netzwerk. API-Referenz: [docs/api](docs/api/README.md), Plan: [docs/plan.md](docs/plan.md).
+
+## Lizenz und Haftung
+
+[MIT-Lizenz](LICENSE). Die Nutzung erfolgt auf eigene Gefahr, ohne jede Gewährleistung oder Haftung.
+
+Datenquelle: Wiener Linien / Stadt Wien – data.wien.gv.at (CC BY 4.0). Die Dokumentation unter `docs/api` ist aus den Unterlagen der Wiener Linien abgeleitet. Dieses Projekt ist nicht mit den Wiener Linien verbunden.

@@ -3,8 +3,10 @@ name = "abfahrtsmonitor"
 version = "0.1.0"
 description = "Nächste Abfahrten der Wiener Linien rund um den aktuellen Standort"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
-    { name = "Alex", email = "alex@elementarteilchen.at" }
+    { name = "Alex Staenke" }
 ]
 requires-python = ">=3.13"
 dependencies = [
