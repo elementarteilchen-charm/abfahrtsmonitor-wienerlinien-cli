@@ -45,7 +45,7 @@ def run(args: argparse.Namespace, console: Console) -> None:
             here = location.from_shortcut()
 
     label = here.address or f"{here.lat:.5f}, {here.lon:.5f}"
-    console.print(Text(f"Standort: {label}   (Umkreis {args.radius} m)"))
+    console.print(render.location_line(label, args.radius))
 
     with console.status("Haltestellen werden gesucht …"):
         points = stops.load(CACHE_DIR)

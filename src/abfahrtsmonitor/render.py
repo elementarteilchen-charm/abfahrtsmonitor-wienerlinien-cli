@@ -11,6 +11,31 @@ from .departures import PER_LINE, Departure, Station
 
 METRO_COLORS = {"U1": "red", "U2": "magenta", "U3": "dark_orange", "U4": "green", "U6": "orange4"}
 TYPE_COLORS = {"ptTram": "red", "ptTramWLB": "blue", "ptBusCity": "cyan", "ptBus": "cyan", "ptBusNight": "yellow"}
+# Für Haltestellen mit mehreren Linien: gut unterscheidbar, ohne Gelb (Standort) und ohne U-Bahn-Farben.
+PALETTE = ("cyan", "magenta", "green", "dark_orange", "dodger_blue2", "red", "medium_purple", "spring_green3")
+
+
+STOP_EMOJI = "🚏"
+
+
+def location_line(label: str, radius: int) -> Text:
+    return Text(f"Standort: {label}   (Umkreis {radius} m)", style="yellow")
+
+
+def line_colors(stations: list[Station]) -> dict[str, str]:
+    """Eigene Farbe je Linie, wenn irgendwo mehrere Linien halten.
+
+    Die Farbe gilt für die ganze Ausgabe, damit eine Linie an jeder Haltestelle gleich aussieht.
+    """
+    colors: dict[str, str] = {}
+    for station in stations:
+        names = list(dict.fromkeys(line.name for line in station.lines))
+        if len(names) < 2:
+            continue
+        for name in names:
+            if name not in METRO_COLORS and name not in colors:
+                colors[name] = PALETTE[len(colors) % len(PALETTE)]
+    return colors
 
 
 def format_departure(departure: Departure | None, now: datetime) -> str:
@@ -23,9 +48,10 @@ def format_departure(departure: Departure | None, now: datetime) -> str:
 
 def render(console: Console, stations: list[Station], now: datetime) -> None:
     planned = False
+    colors = line_colors(stations)
     for station in stations:
         console.print()
-        console.print(Text.assemble((station.name, "bold"), (f" · {station.distance:.0f} m", "dim")))
+        console.print(Text(f"{STOP_EMOJI} {station.name} · {station.distance:.0f} m", style="yellow bold"))
         if not station.lines:
             console.print("  keine Abfahrten gemeldet", style="dim")
             continue
@@ -35,7 +61,7 @@ def render(console: Console, stations: list[Station], now: datetime) -> None:
         table.add_column("Nächste", justify="right", no_wrap=True)
         table.add_column("Danach", justify="right", no_wrap=True)
         for line in station.lines:
-            color = METRO_COLORS.get(line.name) or TYPE_COLORS.get(line.type, "white")
+            color = METRO_COLORS.get(line.name) or colors.get(line.name) or TYPE_COLORS.get(line.type, "white")
             padded = list(line.departures) + [None] * (PER_LINE - len(line.departures))
             planned = planned or any(d.planned_only for d in line.departures)
             table.add_row(

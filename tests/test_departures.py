@@ -1,10 +1,10 @@
 import io
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from rich.console import Console
 
 from abfahrtsmonitor import departures, render
-from abfahrtsmonitor.departures import Departure
+from abfahrtsmonitor.departures import Departure, Line, Station
 
 
 def test_next_two_per_line_and_direction(monitor_data, near, server_time):
@@ -57,3 +57,35 @@ def test_render_table(monitor_data, near, server_time):
     render.render(console, departures.group(monitor_data, near, server_time), server_time)
     output = console.file.getvalue()
     assert "Volksoper" in output and "U6" in output and "Danach" in output
+    assert any(line.startswith("🚏 ") for line in output.splitlines())
+
+
+def _station(name, *lines):
+    deps = (Departure(datetime(2026, 1, 1, tzinfo=timezone.utc), False),)
+    return Station(name, 100, tuple(Line(n, "Ziel", t, deps) for n, t in lines))
+
+
+def test_lines_at_a_shared_station_get_different_colors():
+    stations = [_station("A", ("62A", "ptBusCity"), ("64A", "ptBusCity"), ("U6", "ptMetro"), ("40", "ptTram"))]
+    colors = render.line_colors(stations)
+    assert "U6" not in colors
+    assert len({colors["62A"], colors["64A"], colors["40"]}) == 3
+
+
+def test_color_is_the_same_at_every_station():
+    stations = [
+        _station("A", ("62A", "ptBusCity"), ("64A", "ptBusCity")),
+        _station("B", ("64A", "ptBusCity")),
+    ]
+    assert render.line_colors(stations).keys() == {"62A", "64A"}
+
+
+def test_single_line_keeps_type_color():
+    assert render.line_colors([_station("A", ("40", "ptTram"))]) == {}
+
+
+def test_station_name_is_bold_and_location_yellow(near, monitor_data, server_time):
+    console = Console(file=io.StringIO(), force_terminal=True, color_system="standard", width=100)
+    render.render(console, departures.group(monitor_data, near, server_time), server_time)
+    assert "\x1b[1m" in console.file.getvalue()
+    assert render.location_line("Hier", 250).style == "yellow"
