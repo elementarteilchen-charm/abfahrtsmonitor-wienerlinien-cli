@@ -2,6 +2,10 @@
 
 Zeigt die nächste und übernächste Abfahrt der Wiener Linien an allen Haltestellen rund um den aktuellen Standort.
 
+## Beispiel
+
+![Beispielabfrage mit uv run abfahrt --name Alterlaa: Abfahrten an den Haltestellen Alterlaa und Schloss Alterlaa](docs/beispielabfrage.jpg)
+
 ## Voraussetzungen
 
 - macOS, [uv](https://docs.astral.sh/uv/)
