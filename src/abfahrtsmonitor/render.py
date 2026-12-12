@@ -22,6 +22,13 @@ def location_line(label: str, radius: int) -> Text:
     return Text(f"Standort: {label}   (Umkreis {radius} m)", style="yellow")
 
 
+def search_line(query: str, partial: bool) -> Text:
+    text = f"Suche: {query}"
+    if partial:
+        text += "   (keine vollständige Übereinstimmung, Treffer für Teile des Suchbegriffs)"
+    return Text(text, style="yellow")
+
+
 def line_colors(stations: list[Station]) -> dict[str, str]:
     """Eigene Farbe je Linie, wenn irgendwo mehrere Linien halten.
 
@@ -51,7 +58,10 @@ def render(console: Console, stations: list[Station], now: datetime) -> None:
     colors = line_colors(stations)
     for station in stations:
         console.print()
-        console.print(Text(f"{STOP_EMOJI} {station.name} · {station.distance:.0f} m", style="yellow bold"))
+        title = f"{STOP_EMOJI} {station.name}"
+        if station.distance is not None:
+            title += f" · {station.distance:.0f} m"
+        console.print(Text(title, style="yellow bold"))
         if not station.lines:
             console.print("  keine Abfahrten gemeldet", style="dim")
             continue

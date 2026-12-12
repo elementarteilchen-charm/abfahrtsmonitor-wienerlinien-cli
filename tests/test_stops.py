@@ -52,3 +52,41 @@ def test_stale_cache_survives_failed_refresh(tmp_path, stop_csv):
 def test_no_cache_and_no_network(tmp_path):
     with pytest.raises(stops.StopDataError):
         stops.load(tmp_path, fail)
+
+
+def names(matches):
+    return [m.name for m in matches]
+
+
+def test_search_groups_by_station_and_ignores_case_and_umlauts(stop_csv):
+    points = stops.parse(stop_csv)
+    for query in ("volksoper", "Währinger Strasse", "WAHRINGER straße volksoper"):
+        matches, partial = stops.search(points, query)
+        assert len(matches) == 1 and not partial
+        assert len({p.diva for p in matches[0].points}) == 1
+
+
+def test_search_ranks_exact_start_first(stop_csv):
+    matches, partial = stops.search(stops.parse(stop_csv), "alterlaa")
+    assert names(matches) == ["Alterlaa U", "Schloss Alterlaa"] and not partial
+
+
+def test_search_needs_all_words(stop_csv):
+    matches, partial = stops.search(stops.parse(stop_csv), "Alterlaa U")
+    assert names(matches) == ["Alterlaa U"] and not partial
+
+
+def test_search_falls_back_to_partial_match(stop_csv):
+    matches, partial = stops.search(stops.parse(stop_csv), "Alterlaa U6")
+    assert partial and names(matches)[0] == "Alterlaa U"
+    assert "Abstellplatz Alterlaa U" not in names(matches)
+
+
+def test_search_words_match_word_beginnings_only(stop_csv):
+    assert stops.search(stops.parse(stop_csv), "laa")[0] == []
+    assert stops.search(stops.parse(stop_csv), "zzz")[0] == []
+
+
+def test_empty_query(stop_csv):
+    with pytest.raises(stops.SearchError):
+        stops.search(stops.parse(stop_csv), " ,. ")

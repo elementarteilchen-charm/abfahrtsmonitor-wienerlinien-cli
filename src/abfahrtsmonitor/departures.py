@@ -28,7 +28,7 @@ class Line:
 @dataclass(frozen=True)
 class Station:
     name: str
-    distance: float
+    distance: float | None
     lines: tuple[Line, ...]
 
 
@@ -56,12 +56,13 @@ def group(data: dict, near: list[NearbyStop], now: datetime) -> list[Station]:
     """Haltestellen nach Entfernung; auch solche ohne Abfahrten bleiben enthalten."""
     station_of: dict[int, str] = {}
     names: dict[str, str] = {}
-    distances: dict[str, float] = {}
+    distances: dict[str, float | None] = {}
     for stop in near:
         key = stop.point.diva or stop.point.name
         station_of[stop.point.stop_id] = key
         names.setdefault(key, stop.point.name)
-        distances[key] = min(stop.distance, distances.get(key, stop.distance))
+        known = [d for d in (stop.distance, distances.get(key)) if d is not None]
+        distances[key] = min(known) if known else None
 
     found: dict[str, dict[tuple[str, str], tuple[str, set]]] = {key: {} for key in distances}
     for monitor in data.get("monitors") or []:
@@ -86,7 +87,8 @@ def group(data: dict, near: list[NearbyStop], now: datetime) -> list[Station]:
                 times.add((departure.time, departure.planned_only, rbl))
 
     stations = []
-    for key in sorted(distances, key=distances.__getitem__):
+    # Ohne Entfernung (Namenssuche) bleibt die Reihenfolge der Treffer erhalten.
+    for key in sorted(distances, key=lambda k: (distances[k] is None, distances[k] or 0)):
         lines = [
             Line(name, towards, kind, tuple(Departure(t, p) for t, p, _ in sorted(times)[:PER_LINE]))
             for (name, towards), (kind, times) in found[key].items()

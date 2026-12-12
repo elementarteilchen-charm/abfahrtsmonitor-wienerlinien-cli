@@ -2,7 +2,9 @@
 
 import csv
 import math
+import re
 import time
+import unicodedata
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,6 +20,10 @@ class StopDataError(Exception):
     pass
 
 
+class SearchError(Exception):
+    pass
+
+
 @dataclass(frozen=True)
 class StopPoint:
     stop_id: int
@@ -30,7 +36,13 @@ class StopPoint:
 @dataclass(frozen=True)
 class NearbyStop:
     point: StopPoint
-    distance: float
+    distance: float | None  # None bei der Suche nach Namen
+
+
+@dataclass(frozen=True)
+class Match:
+    name: str
+    points: tuple[StopPoint, ...]
 
 
 def download() -> bytes:
@@ -108,3 +120,51 @@ def nearest(points: list[StopPoint], lat: float, lon: float) -> list[NearbyStop]
     if not first.diva:
         return everything[:1]
     return [s for s in everything if s.point.diva == first.diva]
+
+
+def _tokens(text: str) -> list[str]:
+    """Kleinbuchstaben, ohne Akzente (ß → ss), Satzzeichen als Trenner."""
+    plain = unicodedata.normalize("NFKD", text.casefold())
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    return re.findall(r"[a-z0-9]+", plain)
+
+
+def _display_name(points: list[StopPoint]) -> str:
+    names = [p.name for p in points]
+    return min(set(names), key=lambda n: (-names.count(n), len(n), n))
+
+
+def search(points: list[StopPoint], query: str) -> tuple[list[Match], bool]:
+    """Haltestellen nach Namen suchen.
+
+    Jedes Suchwort muss der Anfang eines Wortes im Namen sein. Gibt es dann keinen
+    Treffer (z. B. bei „Alterlaa U6“), zählen die Haltestellen mit den meisten
+    passenden Suchwörtern; der zweite Rückgabewert ist dann ``True``. Punkte ohne
+    DIVA-Nummer werden übergangen.
+    """
+    wanted = _tokens(query)
+    if not wanted:
+        raise SearchError("Suchbegriff ist leer.")
+    stations: dict[str, list[StopPoint]] = {}
+    for point in points:
+        # Ohne DIVA sind es keine Haltestellen, sondern z. B. Abstellplätze der Fahrzeuge.
+        if point.diva:
+            stations.setdefault(point.diva, []).append(point)
+
+    scored = []
+    for station in stations.values():
+        best = 0
+        for name in {p.name for p in station}:
+            words = _tokens(name)
+            best = max(best, sum(any(w.startswith(q) for w in words) for q in wanted))
+        if best:
+            name = _display_name(station)
+            exact = _tokens(name) == wanted
+            first = _tokens(name)[: len(wanted)] == wanted
+            starts = _tokens(name)[0].startswith(wanted[0])
+            scored.append((-best, not exact, not first, not starts, name, Match(name, tuple(station))))
+    if not scored:
+        return [], False
+    scored.sort(key=lambda s: s[:5])
+    top = scored[0][0]
+    return [s[5] for s in scored if s[0] == top], top != -len(wanted)

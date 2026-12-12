@@ -85,4 +85,4 @@ HTTP über `urllib` aus der Standardbibliothek.
 
 ## Nicht im ersten Wurf
 
-Störungsmeldungen, Watch-Modus, Filter nach Linie, Suche nach Haltestellenname. ÖBB-S-Bahnen sind voraussichtlich nicht abgedeckt (ungeprüft).
+Störungsmeldungen, Watch-Modus, Filter nach Linie. (Die Suche nach Haltestellenname wurde nachträglich als `--name` ergänzt.) ÖBB-S-Bahnen sind voraussichtlich nicht abgedeckt (ungeprüft).

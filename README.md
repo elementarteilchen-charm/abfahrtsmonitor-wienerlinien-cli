@@ -19,8 +19,15 @@ uv run abfahrt
 
 | Option | Bedeutung |
 |---|---|
+| `--name NAME` | Haltestelle nach Namen suchen, statt den Standort zu verwenden |
 | `--radius METER` | Umkreis, Standard 250, maximal 1000 |
 | `--coords 'BREITE;LÄNGE'` | Koordinaten statt Kurzbefehl |
+
+`--name` lässt sich nicht mit `--radius` oder `--coords` kombinieren. Die Suche ignoriert Groß-/Kleinschreibung und Umlaute (`Währinger Strasse`); jedes Suchwort muss der Anfang eines Wortes im Namen sein. Gibt es dann keinen Treffer (z. B. `Alterlaa U6`), werden die Haltestellen mit den meisten passenden Wörtern gezeigt. Bei mehr als 5 Treffern werden nur die Namen aufgelistet.
+
+```bash
+abfahrt --name "Alterlaa U6"
+```
 
 `~` vor der Zeit heißt: laut Fahrplan, ohne Echtzeit. Ist keine Haltestelle im Umkreis, wird die nächstgelegene angezeigt.
 
